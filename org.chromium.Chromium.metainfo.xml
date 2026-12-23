@@ -610,6 +610,5 @@
     <release version="86.0.4240.75" date="2020-10-15"/>
     <release version="85.0.4183.121" date="2020-09-29"/>
   </releases>
-  <content_rating type="oars-1.1"/>
   <update_contact>rymg19_at_gmail.com</update_contact>
 </component>
