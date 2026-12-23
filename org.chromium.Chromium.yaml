@@ -1,0 +1,92 @@
+app-id: org.chromium.Chromium
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: chromium
+
+# Flatstore-independent build: installs a precompiled Chromium release instead
+# of compiling Chromium from source. The x-version-data block is automatically
+# updated by .github/workflows/update-prebuilt.yml using the latest
+# ungoogled-chromium-portablelinux release (URL + sha256 pinned).
+x-version-data:
+  - &chromium_x64_url https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/159.0.8154.112-1/ungoogled-chromium-159.0.8154.112-1-x86_64_linux.tar.xz
+  - &chromium_x64_sha256 d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c
+  - &chromium_arm64_url https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/159.0.8154.112-1/ungoogled-chromium-159.0.8154.112-1-arm64_linux.tar.xz
+  - &chromium_arm64_sha256 e9f0e5a44392b911ab0a09c5d495cc36f937665fc0351cfdb438ed379b609b6c
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --socket=cups
+  - --device=all
+  - --filesystem=home
+  - --system-talk-name=org.freedesktop.UPower
+  - --talk-name=org.freedesktop.FileManager1
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.freedesktop.secrets
+
+add-extensions:
+  org.chromium.Chromium.NativeMessagingHost:
+    version: '1'
+    directory: chromium/native-messaging-hosts
+    merge-dirs: native-messaging-hosts
+    subdirectories: true
+    no-autodownload: true
+    autodelete: true
+
+  org.chromium.Chromium.Extension:
+    version: '1'
+    directory: chromium/extensions
+    merge-dirs: extensions;native-messaging-hosts;policies/managed;policies/recommended
+    subdirectories: true
+    no-autodownload: true
+    autodelete: true
+
+  org.chromium.Chromium.Policy:
+    version: '1'
+    directory: chromium/policies
+    merge-dirs: policies/managed;policies/recommended
+    subdirectories: true
+    no-autodownload: true
+    autodelete: true
+
+modules:
+  - name: chromium-extensions
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/chromium/extensions
+      - ln -s /app/chromium/extensions/native-messaging-hosts /app/chromium/native-messaging-hosts
+      - ln -s /app/chromium/extensions/policies /app/chromium/policies
+      - touch /app/chromium/extensions/no-mount-stamp
+
+  - name: chromium
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/chromium
+      - cp -a . /app/chromium/
+      - install -Dm755 chromium.sh /app/bin/chromium
+      - install -Dm644 org.chromium.Chromium.desktop /app/share/applications/org.chromium.Chromium.desktop
+      - install -Dm644 org.chromium.Chromium.metainfo.xml /app/share/metainfo/org.chromium.Chromium.metainfo.xml
+      - install -Dm644 product_logo_48.png /app/share/icons/hicolor/48x48/apps/org.chromium.Chromium.png
+      - install -Dm644 org.chromium.Chromium.png /app/share/icons/hicolor/128x128/apps/org.chromium.Chromium.png
+    sources:
+      - type: archive
+        url: *chromium_x64_url
+        sha256: *chromium_x64_sha256
+        only-arches: [x86_64]
+      - type: archive
+        url: *chromium_arm64_url
+        sha256: *chromium_arm64_sha256
+        only-arches: [aarch64]
+      - type: file
+        path: chromium.sh
+      - type: file
+        path: org.chromium.Chromium.desktop
+      - type: file
+        path: org.chromium.Chromium.metainfo.xml
+      - type: file
+        path: org.chromium.Chromium.png
